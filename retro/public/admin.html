@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Contas do quadro</title>
+<link rel="stylesheet" href="/retro/assets/retro.css">
+<script type="module" src="/retro/assets/admin.js"></script>
+</head>
+<body>
+<header class="bar"><strong>Contas do quadro</strong><span class="who"><a href="/auth/account">Minha conta</a></span></header>
+<main>
+  <section class="panel">
+    <h2>Nova pessoa</h2>
+    <form id="create" class="auth inline" autocomplete="off">
+      <label>E-mail<input type="email" id="email" required maxlength="254"></label>
+      <label>Nome<input type="text" id="name" required maxlength="80"></label>
+      <label>Grupo
+        <select id="group"><option value="member">Participante</option><option value="facilitator">Facilitador</option><option value="admin">Administrador</option></select>
+      </label>
+      <button type="submit">Criar e gerar link</button>
+    </form>
+  </section>
+  <section id="invite" class="panel" hidden>
+    <h2>Link de acesso (aparece uma vez)</h2>
+    <p class="muted">Envie este link só para a pessoa, por um canal privado. Vale por 24 horas e só pode ser usado uma vez; ela escolhe a própria senha.</p>
+    <output id="link" class="mono"></output>
+    <button type="button" id="copy">Copiar link</button>
+  </section>
+  <p id="message" class="error" role="alert" aria-live="assertive"></p>
+  <section class="panel">
+    <h2>Pessoas com acesso</h2>
+    <div class="table-wrap"><table id="users"><thead><tr><th scope="col">Pessoa</th><th scope="col">Grupo</th><th scope="col">Situação</th><th scope="col">Último acesso</th><th scope="col">Ações</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+</body>
+</html>

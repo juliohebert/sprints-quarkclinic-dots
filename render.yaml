@@ -1,0 +1,28 @@
+# Blueprint do Render para o quadro de retrospectiva — PLANO GRATUITO + banco NEON (NÃO aplicado: nada foi criado em nenhuma conta).
+# Um único serviço web Node. O banco NÃO é do Render: é um projeto Neon dedicado, informado em DATABASE_URL (digitada só no painel).
+# Valores "sync: false" são digitados por você no painel do Render ao criar o Blueprint (nunca vão para o repositório).
+# O repositório contém só o quadro: nada do painel do Jira nem dados do projeto.
+# Limites do plano gratuito (ver LEIA-ME-RENDER.md): o serviço dorme após ~15 min sem acesso (o 1º acesso depois demora), sem Shell/SSH,
+# sem disco persistente [valores do Render: confirme no painel; não verificados aqui].
+services:
+  - type: web
+    name: retro-quarkclinic          # o endereço padrão será https://<nome>.onrender.com; se o nome já existir, o Render acrescenta um sufixo
+    runtime: node
+    plan: free                       # gratuito (decisão do PO): dorme quando ocioso; sem Shell
+    region: virginia                 # use a região do Render mais próxima da região do projeto Neon (DECISÃO DO PO); não há região no Brasil
+    buildCommand: npm ci --omit=dev  # instala só o driver pg (única dependência)
+    startCommand: node hosting/server.mjs
+    healthCheckPath: /healthz        # não consulta o banco: o serviço sobe mesmo com o Neon acordando
+    autoDeploy: false                # nada entra no ar sem ação explícita ("Manual Deploy")
+    envVars:
+      - {key: NODE_VERSION, value: "22"}
+      - {key: HOSTED_STORE, value: postgres}
+      - {key: DATABASE_CONNECT_TIMEOUT_MS, value: "20000"}   # tolera o Neon "acordando" depois de ocioso
+      - {key: AUTH_MODE, value: password}             # contas com e-mail e senha guardadas no banco (hash scrypt); alternativa: oidc
+      - {key: PUBLIC_BASE_URL, sync: false}           # https://<nome>.onrender.com (ou o domínio próprio), sem barra final
+      - {key: DATABASE_URL, sync: false}              # string de conexão do projeto Neon DEDICADO (com sslmode=require); cole só aqui
+      - {key: ALLOWED_EMAIL_DOMAINS, sync: false}     # domínio(s) de e-mail da empresa aceitos ao criar contas (decisão do PO)
+      - {key: BOOTSTRAP_ADMIN_EMAIL, sync: false}     # 1º administrador (sem Shell): e-mail; ver LEIA-ME seção 4A. REMOVER depois do primeiro acesso
+      - {key: BOOTSTRAP_ADMIN_CODE_HASH, sync: false} # HASH do código (gerado no seu computador por `bootstrap-code`); nunca o código. REMOVER depois
+      - {key: SESSION_SECRET, generateValue: true}    # gerado pelo Render; nunca visível no repositório
+      - {key: PASSWORD_PEPPER, generateValue: true}   # "pimenta" das senhas, gerada pelo Render e DIFERENTE da chave de sessão; não troque (invalida todas as senhas)

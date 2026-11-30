@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Minha conta</title>
+<link rel="stylesheet" href="/retro/assets/retro.css">
+<script type="module" src="/retro/assets/auth.js"></script>
+</head>
+<body class="plain" data-page="account">
+<main>
+  <h1>Minha conta</h1>
+  <form id="form" class="auth" autocomplete="off">
+    <label>Senha atual<input type="password" id="current" autocomplete="current-password" required maxlength="1024"></label>
+    <label>Nova senha<input type="password" id="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+    <label>Repita a nova senha<input type="password" id="again" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+    <button type="submit">Trocar senha</button>
+  </form>
+  <p class="muted">Ao trocar a senha, as outras sessões abertas são encerradas.</p>
+  <p id="message" class="error" role="alert" aria-live="assertive"></p>
+  <p id="done" class="muted" hidden>Senha alterada.</p>
+  <p><button type="button" id="logout" class="ghost">Sair</button></p>
+</main>
+</body>
+</html>

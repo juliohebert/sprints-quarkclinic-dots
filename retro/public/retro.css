@@ -1,0 +1,53 @@
+/* Quadro da retrospectiva: visual alinhado ao painel (tinta #1d1d1f, azul #0066cc, pergaminho #f5f5f7). Sem estilos inline. */
+:root{--ink:#1d1d1f;--sub:#515154;--blue:#0066cc;--page:#f5f5f7;--hair:rgba(0,0,0,.1);--card:#fff;--amber:#8a4600;--green:#1d6b3a;--red:#9a2f2f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.47 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 24px;background:#fff;border-bottom:1px solid var(--hair)}
+.who{color:var(--sub);font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:24px}
+h1{font-size:28px;line-height:1.2;margin:0}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:14px;margin:16px 0 4px;color:var(--sub)}
+.muted{color:var(--sub);font-size:14px;margin:8px 0}
+.status{max-width:1200px;margin:0 auto;padding:0 24px;color:var(--red);min-height:1.5em;font-size:14px}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:600;padding:2px 12px;border-radius:999px;background:#fff2db;color:var(--amber)}
+.pill.closed{background:#e8f5ee;color:var(--green)}
+.facilitator{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin:12px 0;padding:12px 16px;background:#fff;border:1px solid var(--hair);border-radius:18px;font-size:14px}
+.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
+.column{background:#fff;border:1px solid var(--hair);border-radius:18px;padding:16px}
+.cards{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.card{border:1px solid var(--hair);border-radius:14px;padding:12px;background:var(--page)}
+.card-text{margin:0 0 8px;overflow-wrap:anywhere;white-space:pre-wrap}
+.card-meta,.card-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px}
+.author{color:var(--sub);margin-right:auto}
+.empty{color:var(--sub);font-size:14px}
+.add{display:grid;gap:8px}
+textarea,input[type=text]{width:100%;font:inherit;padding:10px 12px;border:1px solid #b8b8bd;border-radius:12px;background:#fff;color:var(--ink);resize:vertical}
+button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--blue)}
+button.danger{color:var(--red);border-color:var(--red)}
+button.vote{background:#fff;color:var(--blue)}
+button.vote.on{background:#eaf3fc;border-width:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.create{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;max-width:560px}
+.summary{margin-top:24px;background:#fff;border:1px solid var(--hair);border-radius:18px;padding:16px 20px}
+.summary ul{margin:0;padding-left:20px}
+body.plain main{max-width:34rem;margin:15vh auto}
+@media(max-width:900px){.columns{grid-template-columns:minmax(0,1fr)}main{padding:16px}.bar{padding:12px 16px}.create{grid-template-columns:minmax(0,1fr)}}
+@media print{.bar,.add,.card-tools,.facilitator,button{display:none}.columns{grid-template-columns:repeat(3,minmax(0,1fr))}body{background:#fff}}
+/* páginas de login, senha e administração de contas (modo senha) */
+form.auth{display:grid;gap:14px;max-width:420px}
+form.auth.inline{max-width:none;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end}
+form.auth label{display:grid;gap:6px;font-size:14px;font-weight:600}
+form.auth input,form.auth select{font:inherit;padding:10px 12px;border:1px solid #b8b8bd;border-radius:12px;background:#fff;color:var(--ink)}
+.error{color:var(--red);font-size:14px;min-height:1.4em;margin:8px 0}
+.panel{background:#fff;border:1px solid var(--hair);border-radius:18px;padding:16px 20px;margin:0 0 16px}
+.mono{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere;background:var(--page);border-radius:12px;padding:12px;margin:8px 0}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--hair)}
+.row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.row-actions button{min-height:36px;padding:0 12px}
+a{color:var(--blue)}
