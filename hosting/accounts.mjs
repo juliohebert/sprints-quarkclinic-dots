@@ -23,7 +23,7 @@ export function generateBootstrapCode(email) {
   return {token: keyIdOf(email) + '.' + secret, secretHash: sha256(secret)};
 }
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
-const cleanName = (value) => {
+export const cleanName = (value) => {
   const text = String(value ?? '').normalize('NFC').replace(/[^\p{L}\p{N} .'-]/gu, '').replace(/\s+/g, ' ').trim();
   return text.length >= 1 && text.length <= 80 ? text : null;
 };

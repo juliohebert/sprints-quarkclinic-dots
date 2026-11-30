@@ -10,7 +10,7 @@ Arranjo decidido pelo PO: **serviço web no plano gratuito do Render** + **banco
 |---|---|---|
 | 0 | Login por **senha** (`AUTH_MODE=password`, padrão do blueprint) ou por **provedor da empresa** (`oidc`, seção 2B) | Senha: nós guardamos hash no banco, sem 2º fator e sem e-mail de recuperação. Provedor: MFA/SSO do provedor. Ver seção 10 |
 | 1 | **Banco Neon**: projeto **dedicado** a este quadro (recomendado) ou o banco que o painel já usa | O serviço na internet recebe a string de conexão; com o banco do painel, um vazamento exporia também os dados do Jira. Seção 3 |
-| 2 | Domínio(s) de e-mail da empresa (`ALLOWED_EMAIL_DOMAINS`; no modo `oidc` também `ALLOWED_EMAILS`) | No modo senha só se cria conta para esses domínios |
+| 2 | Lista de domínios de e-mail: **não é necessária** no modo senha. O acesso é fechado: só entra quem tem **conta ativa no banco**, cadastrada por você (seção 4A); não existe cadastro público. `ALLOWED_EMAIL_DOMAINS` é opcional e só restringe convites feitos em `/retro/admin` | No modo `oidc` a lista continua obrigatória (`ALLOWED_EMAIL_DOMAINS` ou `ALLOWED_EMAILS`) |
 | 3 | Quem são os facilitadores | Modo senha: grupo "facilitador" de cada conta (painel `/retro/admin`). Modo `oidc`: `RETRO_FACILITATORS`. Só eles criam, encerram, reabrem e moderam quadros |
 | 4 | **Quem é o primeiro administrador** e quem tem acesso aos painéis do Render e do Neon | Acesso ao painel dá acesso aos dados e aos segredos. Não existe conta padrão |
 | 5 | Nome dos autores nos cartões: visíveis (padrão) ou anônimos | O facilitador alterna por quadro |
@@ -50,7 +50,7 @@ No painel do Render troque `AUTH_MODE` para `oidc` e acrescente `OIDC_ISSUER`, `
 1. Painel do Render → **New → Blueprint** → conecte o repositório privado.
 2. Revise o que o Render mostra (`render.yaml`): **1 serviço web, plano `free`, sem banco do Render**, `autoDeploy: false`.
 3. Preencha as variáveis pedidas (marcadas "sync: false"). Tabela abaixo.
-4. **Antes de criar**, faça a seção 4A para obter os dois valores `BOOTSTRAP_ADMIN_*`.
+4. O formulário do Blueprint pede só `PUBLIC_BASE_URL` e `DATABASE_URL`. Deixe `ALLOWED_EMAIL_DOMAINS`, `BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_CODE_HASH` **em branco** (ou ausentes). As contas serão criadas pela seção 4A.
 5. Crie o Blueprint e depois **Manual Deploy**. Sem configuração completa o servidor não sobe de propósito (mostra no log só os **nomes** das variáveis que faltam).
 
 ### Variáveis e domínios (nenhum valor secreto neste arquivo)
@@ -60,10 +60,10 @@ No painel do Render troque `AUTH_MODE` para `oidc` e acrescente `OIDC_ISSUER`, `
 | `PUBLIC_BASE_URL` | você | `https://<nome-do-serviço>.onrender.com` (ou domínio próprio). Confira o endereço real no painel: se o nome já existia, o Render acrescenta um sufixo, e é este endereço que vale |
 | `DATABASE_URL` | você | string de conexão do Neon (seção 3), só no painel do Render |
 | `AUTH_MODE` | blueprint | `password` (ou `oidc`) |
-| `ALLOWED_EMAIL_DOMAINS` | você | domínio(s) separados por vírgula (decisão 2) |
-| `BOOTSTRAP_ADMIN_EMAIL` | você | e-mail do primeiro administrador (seção 4A); **remover depois do primeiro acesso** |
-| `BOOTSTRAP_ADMIN_CODE_HASH` | você | **hash** do código, impresso pelo comando `bootstrap-code` (nunca o código); **remover depois** |
-| `BOOTSTRAP_ADMIN_NAME` | você (opcional) | nome de exibição do primeiro administrador (padrão "Administrador") |
+| `ALLOWED_EMAIL_DOMAINS` | opcional | **deixe vazio** sem domínio corporativo: vazio = sem restrição de domínio nos convites (o acesso continua só para contas ativas no banco). Se preencher, vale só para convites criados em `/retro/admin` |
+| `BOOTSTRAP_ADMIN_EMAIL` | opcional | alternativa à seção 4A (método B): e-mail do primeiro administrador; **remover depois do primeiro acesso** |
+| `BOOTSTRAP_ADMIN_CODE_HASH` | opcional | método B: **hash** do código impresso por `bootstrap-code` (nunca o código); **remover depois** |
+| `BOOTSTRAP_ADMIN_NAME` | opcional | método B: nome de exibição do primeiro administrador (padrão "Administrador") |
 | `SESSION_SECRET` | Render | gerado automaticamente; não copie para lugar nenhum |
 | `PASSWORD_PEPPER` | Render | gerada automaticamente; **diferente** de `SESSION_SECRET`; nunca copie, nunca troque (trocar invalida todas as senhas) |
 | `DATABASE_CONNECT_TIMEOUT_MS` | blueprint | `20000`: tolera o Neon acordando |
@@ -75,29 +75,47 @@ No painel do Render troque `AUTH_MODE` para `oidc` e acrescente `OIDC_ISSUER`, `
 
 Endereços envolvidos: o serviço (`PUBLIC_BASE_URL`), o Neon (host da string de conexão), e o quadro por sprint (`<PUBLIC_BASE_URL>/retro/<id da sprint>`); no modo `oidc`, também o retorno `<PUBLIC_BASE_URL>/auth/callback`. Páginas do modo de contas: `/auth/login`, `/auth/account`, `/retro/admin`.
 
-## 4A. Primeiro administrador sem Shell (modo senha) — sem conta padrão e sem endpoint aberto
+## 4A. Contas de acesso, cadastradas por você no Neon (sem domínio de e-mail, sem Shell, sem cadastro público)
 
-O plano gratuito do Render **não tem Shell nem SSH**. Por isso o primeiro administrador é criado por um **código secreto gerado no seu computador**; só o **hash** dele vai para o Render:
+**Como o acesso funciona:** o quadro só aceita e-mail + senha de uma **conta ativa gravada no banco**. Quem não tem conta recebe sempre a mesma resposta genérica; não existe tela de cadastro nem conta padrão. As contas ficam como linhas na tabela `armazenamento_objetos` (chaves `auth/v1/user/...` e `auth/v1/index`), **com a senha só como hash `scrypt` + sal + pimenta** — nunca em texto.
 
-1. No seu computador (nenhuma rede, nenhum banco): `node hosting/admin.mjs bootstrap-code --email <e-mail do administrador> --url https://<endereço-do-serviço>`
-2. O comando imprime duas variáveis e um **link secreto**:
-   - `BOOTSTRAP_ADMIN_EMAIL=<e-mail>` e `BOOTSTRAP_ADMIN_CODE_HASH=<64 caracteres>`: cadastre os dois no painel do Render. O hash sozinho não permite entrar (o código tem 256 bits e nunca esteve no servidor).
-   - O **link** (`https://…/auth/set-password#t=…`): fica **só no seu terminal**. Não o envie por chat, e-mail ou repositório.
-3. Faça o deploy. Na subida, **se não existir administrador ativo**, o servidor cria uma conta de administrador **pendente e sem senha** com esse hash. O log mostra "primeiro administrador: conta pendente criada" (sem nenhum valor secreto). Se o Neon estiver acordando, ele tenta de novo por até ~1 minuto; se o log disser "banco indisponível", confira `DATABASE_URL` e reinicie.
-4. Abra o **link secreto no seu navegador** e escolha a sua senha (12 caracteres ou mais; o navegador não envia o código ao servidor na barra de endereço; a página o apaga dela). O código vale uma única vez.
-5. Entre em `/auth/login`, **remova `BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_CODE_HASH` do painel** (com administrador ativo elas são ignoradas, mas não devem ficar) e crie as demais contas em `/retro/admin`: o painel mostra um **link de convite de uso único** (24 h) que o administrador entrega à pessoa por canal privado; ela escolhe a própria senha.
-6. Recomenda-se **pelo menos 2 administradores** (convide o segundo logo no início).
-7. **Se o código se perder antes de usar:** gere outro (`bootstrap-code`), troque `BOOTSTRAP_ADMIN_CODE_HASH` no painel e reinicie: o convite pendente é rearmado. **Se o único administrador perder a senha** (sem outro admin): rode `bootstrap-code` de novo e cadastre as variáveis; só vale se não houver nenhum administrador *ativo*. Com admin ativo que perdeu a senha, outro administrador gera o link em `/retro/admin` ("Redefinir"); como último recurso o dono pode rodar, **no próprio computador**, `node hosting/admin.mjs issue-link --email <e-mail>` com `DATABASE_URL` do Neon, `PASSWORD_PEPPER` e `AUTH_MODE=password` exportados (exige copiar a pimenta do painel; faça só em máquina de confiança).
+**Por que não digitar a senha direto no SQL:** o hash depende da pimenta (`PASSWORD_PEPPER`, que só o Render conhece) e de um formato interno; um hash feito à mão com pimenta errada simplesmente não entra. Também não é seguro pôr a pimenta no seu computador. Por isso o método é: **você cadastra a conta (sem senha) por SQL e a pessoa escolhe a própria senha por um link de uso único**; o hash é feito pelo servidor na hora.
 
-Proteções: senha de 12 a 128 caracteres (sem regras de composição; recusa senhas comuns e as que contêm nome/e-mail); hash `scrypt` com sal próprio e "pimenta" (`PASSWORD_PEPPER`); 5 erros bloqueiam a conta por 15 min (dobra a cada rodada, máximo 4 h; o bloqueio fica no banco e sobrevive a reinícios); limite por endereço de rede (em memória); trocar a senha, mudar o grupo ou desativar a conta derruba as sessões abertas. Ninguém é administrador sem ter o código ou ser promovido por um administrador.
+**Passo a passo (método A, recomendado) — no seu computador, sem rede e sem banco:**
+
+1. Gere o SQL e os links (um `--user` por pessoa; grupos: `admin`, `facilitator`, `member`, separados por vírgula; o primeiro lote precisa ter pelo menos um `admin`):
+
+   ```bash
+   node hosting/admin.mjs provision-sql --url https://<endereço-do-serviço> \
+     --user "ana@exemplo.com|Ana Exemplo|admin" \
+     --user "bia@exemplo.com|Bia Exemplo|member,facilitator" \
+     --sql-file provisionar.sql
+   ```
+
+   O comando grava `provisionar.sql` (só **hashes**; não é segredo) e imprime **um link por pessoa** (segredo, uso único, válido por 72 h por padrão; `--valid-hours 1..168`). Aceita e-mail de qualquer provedor (Gmail, Outlook, etc.); nenhum domínio é exigido.
+2. No **SQL Editor do Neon** (banco dedicado do quadro, já com a tabela da seção 3), cole e rode o conteúdo de `provisionar.sql`. Ele roda numa transação, **nunca altera conta já ativa ou desativada** (só renova convite ainda pendente), mantém o índice de contas sem repetir e **desfaz tudo se não sobrar nenhum administrador** (se aparecer o erro "nenhum administrador ativo ou pendente", nada foi gravado; rode `ROLLBACK;` e corrija o lote). A última consulta lista e-mail, estado (`pending`) e grupos para você conferir.
+3. Entregue cada link **só à própria pessoa**, por canal privado (nunca em chat compartilhado nem no repositório). Cada pessoa abre o link, escolhe a senha (12 caracteres ou mais) e passa a entrar em `/auth/login`. O código do link não fica no servidor, só o hash dele.
+4. Depois, administradores criam, desativam e redefinem contas em `/retro/admin` (o painel gera novos links de convite). Para novos cadastros direto no banco, repita o passo 1 só com as pessoas novas.
+5. **Convite vencido:** gere de novo e rode o SQL de novo (renova só quem ainda está pendente).
+6. Recomenda-se **pelo menos 2 administradores**.
+
+**Método B (alternativa, uma variável por vez):** `node hosting/admin.mjs bootstrap-code --email <e-mail> --url https://<serviço>` imprime um link secreto e um hash; cadastre `BOOTSTRAP_ADMIN_EMAIL` e `BOOTSTRAP_ADMIN_CODE_HASH` em Environment, faça o deploy (o servidor cria o admin pendente se não houver admin ativo), abra o link e **remova as duas variáveis**. Sem domínio, não use `ALLOWED_EMAIL_DOMAINS`.
+
+**Recuperação:** se o único administrador perder a senha, gere com o método A uma conta de administrador com **outro e-mail** (ou um e-mail novo seu); quem a ativar usa "Redefinir" em `/retro/admin` para a conta antiga. Com outro administrador ativo, ele já faz isso direto. Último recurso do dono, no próprio computador: `node hosting/admin.mjs issue-link --email <e-mail>` com `DATABASE_URL`, `PASSWORD_PEPPER` e `AUTH_MODE=password` exportados (exige copiar a pimenta do painel; só em máquina de confiança).
+
+Proteções: senha de 12 a 128 caracteres (sem regras de composição; recusa senhas comuns e as que contêm nome/e-mail); hash `scrypt` com sal próprio e "pimenta"; 5 erros bloqueiam a conta por 15 min (dobra a cada rodada, máximo 4 h; o bloqueio fica no banco e sobrevive a reinícios); limite por endereço de rede (em memória); trocar a senha, mudar o grupo ou desativar a conta derruba as sessões abertas.
+
+## 4B. O que o Blueprint cria: um site dinâmico normal (Web Service)
+
+O `render.yaml` declara `type: web` com `runtime: node`: o Render cria um **Web Service**, um processo Node que fica rodando e recebe requisições HTTP. Ele recebe um endereço público `https://<nome>.onrender.com` e serve as páginas do quadro (`/retro/<id>`, `/auth/login`, `/retro/admin`) e a API que lê e grava no Neon — ou seja, um **website dinâmico** acessível por URL, com HTTPS automático. **Não** é um "Static Site" (que só entrega arquivos prontos e não consegue fazer login, hash de senha nem falar com o banco). O formulário do Blueprint que o Render mostra é só a lista das variáveis do mesmo serviço; no painel ele aparecerá em *Web Services*. No plano gratuito esse site dorme quando ocioso (seção 9).
 
 ## 5. Primeiro deploy e testes de aceite
 
-1. Painel do serviço → **Manual Deploy → Deploy latest commit**. A primeira subida demora; no log aparece a mensagem do primeiro administrador.
+1. Painel do serviço → **Manual Deploy → Deploy latest commit**. A primeira subida demora.
 2. `https://<host>/healthz` responde `{"ok":true}` (não consulta o banco).
 3. Sem login, `https://<host>/api/retro/1` responde **401** e `https://<host>/retro/1` redireciona ao login.
-4. Abra o link secreto (seção 4A), defina a senha e entre. Senha errada mostra sempre a mesma mensagem genérica.
-5. Crie uma conta de teste de **outro domínio**: deve ser recusada. Erre a senha 5 vezes numa conta de teste: bloqueio temporário.
+4. Abra o seu link secreto (seção 4A), defina a senha e entre. Senha errada, e-mail sem conta e conta bloqueada mostram sempre a mesma mensagem genérica.
+5. Tente entrar com um e-mail que **não** tem conta: deve ser recusado, e não deve existir tela de cadastro. Erre a senha 5 vezes numa conta de teste: bloqueio temporário.
 6. Crie um quadro de teste (ex.: sprint `1`), adicione cartões, vote, encerre. **Apague o quadro de teste** (seção 8).
 7. Confirme que o serviço não responde em `/index.html`, `/dados.js`, `/.env` (todos 404).
 8. Espere ~20 minutos sem acessar, abra de novo e confira o comportamento de "acordar" (seção 9): a sessão continua válida.

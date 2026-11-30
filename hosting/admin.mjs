@@ -6,10 +6,14 @@
 //   node hosting/admin.mjs issue-link   --email <e-mail>                   (convite/redefinição: link de uso único, 24 h)
 //   node hosting/admin.mjs bootstrap-code --email <e-mail> --url <https://endereço-do-serviço>
 //        (OFFLINE, no seu computador: não usa banco nem rede. Gera o link secreto do 1º administrador e o HASH para o painel do Render)
+//   node hosting/admin.mjs provision-sql --url https://<serviço> --user "<e-mail>|<Nome>|<grupos>" [--user ...] [--valid-hours 72] [--sql-file arquivo.sql]
+//        (OFFLINE: gera o SQL para o SQL Editor do Neon + um link de uso único por pessoa; sem senha, sem pimenta, sem banco, sem domínio)
 //   node hosting/admin.mjs list-users
 //   node hosting/admin.mjs unlock|disable|enable --email <e-mail>
 import {pathToFileURL} from 'node:url';
+import {existsSync, writeFileSync} from 'node:fs';
 import {createAccountStore, generateBootstrapCode} from './accounts.mjs';
+import {DEFAULT_VALID_HOURS, buildProvisioning} from './provision.mjs';
 import {loadHostedConfig} from './config.mjs';
 
 const messages = {
@@ -82,7 +86,7 @@ export async function runAdmin(argv, {accounts, baseUrl, allowedDomains = [], pr
       return 0;
     }
     default:
-      err('Comandos: create-admin, issue-link, bootstrap-code (offline), list-users, unlock, disable, enable');
+      err('Comandos: create-admin, issue-link, bootstrap-code e provision-sql (offline), list-users, unlock, disable, enable');
       return 2;
   }
 }
@@ -100,7 +104,40 @@ export function bootstrapCodeCommand(argv, {out = console.log, err = console.err
   return 0;
 }
 
+const provisionMessages = {
+  invalid_url: '--url precisa ser https://<endereço-do-serviço> (sem caminho)', invalid_valid_hours: '--valid-hours: inteiro de 1 a 168', no_users: 'informe ao menos um --user "e-mail|Nome|grupos"',
+  too_many_users: 'no máximo 50 contas por vez', invalid_email: 'e-mail inválido', invalid_name: 'nome inválido (1 a 80 letras, números, espaço . \' -)', invalid_groups: 'grupos válidos: admin, facilitator, member',
+  formato_invalido: 'use "e-mail|Nome|grupos"', duplicate_email: 'e-mail repetido', no_admin: 'inclua ao menos um administrador (grupo admin) ou use --allow-no-admin se o banco já tiver um'
+};
+
+/** Comando offline: gera SQL + links. Os links são secretos (uma vez cada); o SQL não. */
+export function provisionSqlCommand(argv, {out = console.log, err = console.error, writeFile = writeFileSync, fileExists = existsSync} = {}) {
+  const users = [];
+  const options = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--user') { users.push(argv[i + 1] ?? ''); i += 1; }
+    else if (argv[i] === '--allow-no-admin') options.allowNoAdmin = true;
+    else if (argv[i].startsWith('--')) { options[argv[i].slice(2)] = argv[i + 1] ?? ''; i += 1; }
+  }
+  const validHours = options['valid-hours'] === undefined ? DEFAULT_VALID_HOURS : Number(options['valid-hours']);
+  const result = buildProvisioning(users, {url: options.url, validHours, allowNoAdmin: options.allowNoAdmin === true});
+  if (!result.ok) { err('Erro: ' + (provisionMessages[result.error] ?? result.error) + (result.detail ? ' (' + result.detail + ')' : '')); return 2; }
+  const file = options['sql-file'];
+  if (file) {
+    if (fileExists(file)) { err('Erro: o arquivo ' + file + ' já existe; escolha outro nome (nada é sobrescrito).'); return 2; }
+    writeFile(file, result.sql, {flag: 'wx'});
+    out('SQL gravado em ' + file + ' (só contém hashes; pode ser colado no SQL Editor do Neon).');
+  } else {
+    out('----- INÍCIO DO SQL (cole no SQL Editor do Neon, banco dedicado do quadro) -----\n' + result.sql + '----- FIM DO SQL -----');
+  }
+  out('\nLINKS DE USO ÚNICO (secretos; válidos até ' + result.expiresAt + '). Entregue cada um só à própria pessoa, por canal privado. Não cole em chat público nem no repositório:');
+  for (const item of result.links) out('  ' + item.email + '  [' + item.groups.join('+') + ']\n    ' + item.link);
+  out('\nCada pessoa abre o link e escolhe a própria senha (12+ caracteres). Rode o SQL ANTES de entregar os links. Para renovar um convite vencido, gere de novo e rode o SQL de novo (conta já ativa nunca é alterada).');
+  return 0;
+}
+
 async function main() {
+  if (process.argv[2] === 'provision-sql') process.exit(provisionSqlCommand(process.argv.slice(3)));
   if (process.argv[2] === 'bootstrap-code') process.exit(bootstrapCodeCommand(process.argv.slice(3)));
   const loaded = loadHostedConfig(process.env);
   if (!loaded.ok || loaded.config.authMode !== 'password') { console.error('Configuração ausente ou não está em AUTH_MODE=password: ' + (loaded.ok ? 'AUTH_MODE' : loaded.problems.join('; '))); process.exit(2); }

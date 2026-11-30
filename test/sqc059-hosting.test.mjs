@@ -328,7 +328,7 @@ test('implantação: servidor Node de ponta a ponta (HTTP real, loopback), arqui
   assert.match(render, /healthCheckPath: \/healthz/);
   assert.match(render, /autoDeploy: false/);
   assert.match(render, /generateValue: true/);
-  for (const name of ['PUBLIC_BASE_URL', 'ALLOWED_EMAIL_DOMAINS']) assert.match(render, new RegExp(name + ', sync: false'), name + ' é informada no painel');
+  for (const name of ['PUBLIC_BASE_URL', 'DATABASE_URL']) assert.match(render, new RegExp(name + ', sync: false'), name + ' é informada no painel');
   assert.equal(/(postgres(ql)?:\/\/|secret.*[:=]\s*[A-Za-z0-9]{16,})/i.test(render), false, 'sem valores secretos no blueprint');
   assert.ok(existsSync(new URL('hosting/server.mjs', root)));
   const example = readFileSync(new URL('hosting/hosted.env.example', root), 'utf8');

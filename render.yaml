@@ -21,8 +21,7 @@ services:
       - {key: AUTH_MODE, value: password}             # contas com e-mail e senha guardadas no banco (hash scrypt); alternativa: oidc
       - {key: PUBLIC_BASE_URL, sync: false}           # https://<nome>.onrender.com (ou o domínio próprio), sem barra final
       - {key: DATABASE_URL, sync: false}              # string de conexão do projeto Neon DEDICADO (com sslmode=require); cole só aqui
-      - {key: ALLOWED_EMAIL_DOMAINS, sync: false}     # domínio(s) de e-mail da empresa aceitos ao criar contas (decisão do PO)
-      - {key: BOOTSTRAP_ADMIN_EMAIL, sync: false}     # 1º administrador (sem Shell): e-mail; ver LEIA-ME seção 4A. REMOVER depois do primeiro acesso
-      - {key: BOOTSTRAP_ADMIN_CODE_HASH, sync: false} # HASH do código (gerado no seu computador por `bootstrap-code`); nunca o código. REMOVER depois
+      # SEM lista de domínio e SEM cadastro público: só entra quem tem conta ATIVA no banco. Contas: `node hosting/admin.mjs provision-sql` (LEIA-ME seção 4A).
+      # Opcionais (acrescente em Environment só se quiser): ALLOWED_EMAIL_DOMAINS (restringe convites feitos em /retro/admin), BOOTSTRAP_ADMIN_EMAIL + BOOTSTRAP_ADMIN_CODE_HASH (1º admin por variável)
       - {key: SESSION_SECRET, generateValue: true}    # gerado pelo Render; nunca visível no repositório
       - {key: PASSWORD_PEPPER, generateValue: true}   # "pimenta" das senhas, gerada pelo Render e DIFERENTE da chave de sessão; não troque (invalida todas as senhas)

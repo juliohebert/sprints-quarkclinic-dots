@@ -64,8 +64,8 @@ test('render.yaml: serviço e banco na mesma região, banco sem acesso externo, 
   assert.match(render, /\{key: DATABASE_URL, sync: false\}/, 'a string do Neon é digitada só no painel');
   const keys = [...render.matchAll(/key: ([A-Z_]+)/g)].map((m) => m[1]);
   for (const key of keys) assert.ok(key === 'NODE_VERSION' || hostedVariableNames.includes(key), key + ' é uma variável conhecida');
-  for (const required of ['AUTH_MODE', 'PASSWORD_PEPPER', 'PUBLIC_BASE_URL', 'SESSION_SECRET', 'ALLOWED_EMAIL_DOMAINS', 'DATABASE_URL', 'HOSTED_STORE', 'BOOTSTRAP_ADMIN_EMAIL', 'BOOTSTRAP_ADMIN_CODE_HASH']) assert.ok(keys.includes(required), required + ' está no blueprint');
-  for (const secret of ['PUBLIC_BASE_URL', 'ALLOWED_EMAIL_DOMAINS', 'DATABASE_URL', 'BOOTSTRAP_ADMIN_EMAIL', 'BOOTSTRAP_ADMIN_CODE_HASH']) assert.match(render, new RegExp('key: ' + secret + ', sync: false'));
+  for (const required of ['AUTH_MODE', 'PASSWORD_PEPPER', 'PUBLIC_BASE_URL', 'SESSION_SECRET', 'DATABASE_URL', 'HOSTED_STORE']) assert.ok(keys.includes(required), required + ' está no blueprint');
+  for (const secret of ['PUBLIC_BASE_URL', 'DATABASE_URL']) assert.match(render, new RegExp('key: ' + secret + ', sync: false'));
   assert.equal(/=\s*['"]?[A-Za-z0-9/+_-]{24,}/.test(render.replace(/#.*$/gm, '')), false, 'nenhum valor longo/secreto no blueprint');
   assert.match(render, /\{key: AUTH_MODE, value: password\}/);
   assert.match(render, /\{key: PASSWORD_PEPPER, generateValue: true\}/);
